@@ -1,14 +1,28 @@
 import { BadRequestException } from '@nestjs/common';
 import { CodPaymentStrategy } from './infrastructure/strategies/cod.strategy';
+import { VnpayPaymentStrategy } from './infrastructure/strategies/vnpay.strategy';
+import { MomoPaymentStrategy } from './infrastructure/strategies/momo.strategy';
+import { BankTransferPaymentStrategy } from './infrastructure/strategies/bank-transfer.strategy';
 import { PaymentFactory } from './application/payment.factory';
 
 describe('Payment Strategy & Factory', () => {
   let codStrategy: CodPaymentStrategy;
+  let vnpayStrategy: VnpayPaymentStrategy;
+  let momoStrategy: MomoPaymentStrategy;
+  let bankTransferStrategy: BankTransferPaymentStrategy;
   let factory: PaymentFactory;
 
   beforeEach(() => {
     codStrategy = new CodPaymentStrategy();
-    factory = new PaymentFactory(codStrategy);
+    vnpayStrategy = new VnpayPaymentStrategy();
+    momoStrategy = new MomoPaymentStrategy();
+    bankTransferStrategy = new BankTransferPaymentStrategy();
+    factory = new PaymentFactory(
+      codStrategy,
+      vnpayStrategy,
+      momoStrategy,
+      bankTransferStrategy,
+    );
   });
 
   it('CodPaymentStrategy: xử lý thanh toán COD trả về status PENDING và method COD', async () => {
@@ -25,14 +39,16 @@ describe('Payment Strategy & Factory', () => {
     expect(result.transactionCode).toBe('COD-ORD-TEST-123');
   });
 
-  it('PaymentFactory: lấy thành công CodPaymentStrategy khi truyền COD', () => {
-    const strategy = factory.getStrategy('COD');
-    expect(strategy).toBeDefined();
-    expect(strategy.method).toBe('COD');
+  it('PaymentFactory: lấy thành công các strategy COD, VNPAY, MOMO, BANK_TRANSFER', () => {
+    expect(factory.getStrategy('COD').method).toBe('COD');
+    expect(factory.getStrategy('VNPAY').method).toBe('VNPAY');
+    expect(factory.getStrategy('MOMO').method).toBe('MOMO');
+    expect(factory.getStrategy('BANK_TRANSFER').method).toBe('BANK_TRANSFER');
   });
 
-  it('PaymentFactory: ném BadRequestException nếu truyền phương thức online chưa hỗ trợ (ví dụ: MOMO, VNPAY)', () => {
-    expect(() => factory.getStrategy('MOMO')).toThrow(BadRequestException);
-    expect(() => factory.getStrategy('VNPAY')).toThrow(BadRequestException);
+  it('PaymentFactory: ném BadRequestException nếu truyền phương thức không được hỗ trợ', () => {
+    expect(() => factory.getStrategy('UNKNOWN_METHOD')).toThrow(
+      BadRequestException,
+    );
   });
 });
