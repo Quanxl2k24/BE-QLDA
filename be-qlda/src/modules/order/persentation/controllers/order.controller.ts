@@ -41,6 +41,8 @@ import { GetMyOrdersUseCase } from '../../application/use-case/get-my-orders.use
 import { CancelOrderUseCase } from '../../application/use-case/cancel-order.use-case';
 import { UpdateOrderStatusUseCase } from '../../application/use-case/update-order-status.use-case';
 import { AdminGetOrdersUseCase } from '../../application/use-case/admin-get-orders.use-case';
+import { AdminGetOrderStatisticsUseCase } from '../../application/use-case/admin-get-order-statistics.use-case';
+import { ExpirePendingOrdersUseCase } from '../../application/use-case/expire-pending-orders.use-case';
 
 @ApiTags('Orders')
 @Controller({
@@ -55,6 +57,8 @@ export class OrderController {
     private readonly cancelOrderUseCase: CancelOrderUseCase,
     private readonly updateOrderStatusUseCase: UpdateOrderStatusUseCase,
     private readonly adminGetOrdersUseCase: AdminGetOrdersUseCase,
+    private readonly adminGetOrderStatisticsUseCase: AdminGetOrderStatisticsUseCase,
+    private readonly expirePendingOrdersUseCase: ExpirePendingOrdersUseCase,
   ) {}
 
   @Post()
@@ -127,6 +131,38 @@ export class OrderController {
       page: query.page,
       limit: query.limit,
     });
+  }
+
+  @Get('admin/statistics')
+  @UseGuards(AccessTokenGuard, PermissionsGuard)
+  @RequirePermissions(PermissionEnum.ORDER_READ)
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Quản trị: Thống kê doanh thu và đơn hàng trực tiếp từ DB',
+  })
+  async adminGetStatistics(
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
+    @Query('categoryId') categoryId?: string,
+  ) {
+    return await this.adminGetOrderStatisticsUseCase.execute({
+      fromDate: fromDate ? new Date(fromDate) : undefined,
+      toDate: toDate ? new Date(toDate) : undefined,
+      categoryId: categoryId || undefined,
+    });
+  }
+
+  @Post('admin/expire-pending')
+  @UseGuards(AccessTokenGuard, PermissionsGuard)
+  @RequirePermissions(PermissionEnum.ORDER_UPDATE)
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Quản trị: Hủy các đơn hàng thanh toán trực tuyến quá hạn',
+  })
+  async expirePendingOrders() {
+    return await this.expirePendingOrdersUseCase.execute();
   }
 
   @Get(':idOrCode')
