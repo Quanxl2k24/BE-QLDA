@@ -42,11 +42,33 @@ async function bootstrap() {
     swaggerOptions: { persistAuthorization: true, withCredentials: true },
   });
   // CORS
+  const envOrigins = (process.env.URL_FE ?? '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  const allowedOrigins = Array.from(
+    new Set([
+      ...envOrigins,
+      'https://fe-qlda.vercel.app',
+      'http://localhost:3000',
+    ]),
+  );
+
   app.enableCors({
-    origin: process.env.URL_FE
-      ? [process.env.URL_FE, 'http://localhost:3000']
-      : true,
+    origin: (origin, callback) => {
+      if (!origin) {
+        return callback(null, true);
+      }
+      const normalizedOrigin = origin.replace(/\/+$/, '');
+      if (allowedOrigins.includes(normalizedOrigin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`), false);
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   });
 
   // cookie
