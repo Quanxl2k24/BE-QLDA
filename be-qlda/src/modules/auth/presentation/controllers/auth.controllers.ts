@@ -59,6 +59,17 @@ export class AuthController {
     return days * 24 * 60 * 60 * 1000;
   }
 
+  private getCookieOptions(maxAge: number) {
+    const isProd = process.env.NODE_ENV === 'production';
+    return {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
+      maxAge,
+      path: '/',
+    };
+  }
+
   @Post('/login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -68,21 +79,17 @@ export class AuthController {
   ) {
     const result = await this.loginUseCase.execute(body, req);
 
-    res.cookie('accessToken', result.data.accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: this.getAccessCookieMaxAge(),
-      path: '/',
-    });
+    res.cookie(
+      'accessToken',
+      result.data.accessToken,
+      this.getCookieOptions(this.getAccessCookieMaxAge()),
+    );
 
-    res.cookie('refreshToken', result.data.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: this.getRefreshCookieMaxAge(),
-      path: '/',
-    });
+    res.cookie(
+      'refreshToken',
+      result.data.refreshToken,
+      this.getCookieOptions(this.getRefreshCookieMaxAge()),
+    );
 
     return {
       message: 'Login successfully',
@@ -102,25 +109,25 @@ export class AuthController {
       user,
     );
 
-    res.cookie('accessToken', result.data.accessTokenNew, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: this.getAccessCookieMaxAge(),
-      path: '/',
-    });
+    res.cookie(
+      'accessToken',
+      result.data.accessTokenNew,
+      this.getCookieOptions(this.getAccessCookieMaxAge()),
+    );
 
     const refreshRemainingMs = Math.floor(
       Math.max(0, result.data.expiresAt.getTime() - Date.now()),
     );
 
-    res.cookie('refreshToken', result.data.refreshTokenNew, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: refreshRemainingMs > 0 ? refreshRemainingMs : this.getRefreshCookieMaxAge(),
-      path: '/',
-    });
+    res.cookie(
+      'refreshToken',
+      result.data.refreshTokenNew,
+      this.getCookieOptions(
+        refreshRemainingMs > 0
+          ? refreshRemainingMs
+          : this.getRefreshCookieMaxAge(),
+      ),
+    );
 
     return {
       message: 'Refresh token successfully',
@@ -131,8 +138,15 @@ export class AuthController {
   @Post('/logout')
   @HttpCode(HttpStatus.OK)
   async logout(@Res({ passthrough: true }) res: Response, @Req() req: Request) {
-    res.clearCookie('refreshToken');
-    res.clearCookie('accessToken');
+    const isProd = process.env.NODE_ENV === 'production';
+    const clearOpts = {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
+      path: '/',
+    };
+    res.clearCookie('refreshToken', clearOpts);
+    res.clearCookie('accessToken', clearOpts);
     return await this.logoutUseCase.execute(req.cookies.refreshToken);
   }
 
