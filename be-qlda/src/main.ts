@@ -42,8 +42,8 @@ async function bootstrap() {
     swaggerOptions: { persistAuthorization: true, withCredentials: true },
   });
   // CORS
-  const envOrigins = (process.env.URL_FE ?? '')
-    .split(',')
+  const envOrigins = [process.env.URL_FE ?? '', process.env.RENDER_EXTERNAL_URL ?? '']
+    .flatMap((value) => value.split(','))
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
@@ -51,7 +51,9 @@ async function bootstrap() {
     new Set([
       ...envOrigins,
       'https://fe-qlda.vercel.app',
+      'https://be-qlda-rqdw.onrender.com',
       'http://localhost:3000',
+      'http://localhost:5000',
     ]),
   );
 
@@ -64,7 +66,7 @@ async function bootstrap() {
       if (allowedOrigins.includes(normalizedOrigin)) {
         return callback(null, true);
       }
-      return callback(new Error(`Origin ${origin} not allowed by CORS`), false);
+      return callback(null, false);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
