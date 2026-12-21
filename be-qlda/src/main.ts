@@ -4,6 +4,8 @@ import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import * as express from 'express';
+import { join } from 'path';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -49,6 +51,9 @@ async function bootstrap() {
 
   // cookie
   app.use(cookieParser());
+
+  // static uploads (fallback when Cloudinary is not configured)
+  app.use('/uploads', express.static(join(process.cwd(), 'uploads')));
 
   // server listen
   const port = process.env.PORT ?? 3000;
